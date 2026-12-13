@@ -749,6 +749,7 @@
   /* ---------------- 主渲染 ---------------- */
   function render() {
     const route = parseHash();
+    clearNotice();
     teardownScrollSpy();
     renderSidebar(route);
     const main = $('#main');
@@ -915,6 +916,13 @@
     box.classList.remove('in');
     clearTimeout(noticeTimer);
     noticeTimer = setTimeout(() => { box.hidden = true; }, 200);
+  }
+  function clearNotice() {
+    const box = $('#routeNotice');
+    if (!box) return;
+    clearTimeout(noticeTimer);
+    box.classList.remove('in');
+    box.hidden = true;
   }
 
   function updateActiveNav(route) {
