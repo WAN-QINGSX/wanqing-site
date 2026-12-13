@@ -58,15 +58,13 @@ node study/gaoshu/tools/validate.js
 
 ## 部署
 
-- 线上地址：<https://wan-qingsx.github.io/wanqing-site/>
-- 远程仓库：`WAN-QINGSX/wanqing-site`，推送 `main` 后由 GitHub Actions 自动部署（`.github/workflows/pages.yml`）
-- Pages 的 Source 需设为 **GitHub Actions**（首次需在仓库 Settings → Pages 手动选择一次）
+- 主地址：<https://wanqing.eu.cc/>（自定义域名，Let's Encrypt 证书，自动续期）
+- 备用地址：<https://wan-qingsx.github.io/wanqing-site/>
+- 仓库：`WAN-QINGSX/wanqing-site`，推送 `main` 后由 GitHub Actions 自动部署（`.github/workflows/pages.yml`）
 
-### 自定义域名（待绑定）
+### 域名与解析
 
-`wanqing.eu.cc` 目前没有解析记录，因此仓库中**暂未保留 `CNAME`**：若先写入 CNAME，GitHub 会把默认的 `github.io` 地址重定向到尚不可用的域名。待域名配置完成后：
-
-1. 在域名商添加记录：
+`wanqing.eu.cc` 托管在 Gname，使用其默认 DNS（`a4.share-dns.com / b4.share-dns.net`）。当前记录：
 
 | 类型 | 主机记录 | 值 |
 |---|---|---|
@@ -76,8 +74,9 @@ node study/gaoshu/tools/validate.js
 | A | @ | 185.199.111.153 |
 | CNAME | www | `wan-qingsx.github.io` |
 
-2. 在仓库根目录加回 `CNAME`（内容 `wanqing.eu.cc`）并推送；
-3. 在 Settings → Pages → Custom domain 填入域名，证书签发后勾选 **Enforce HTTPS**。
+`CNAME` 文件固定在仓库根目录（内容 `wanqing.eu.cc`），供 Pages 识别域名。域名设置入口：仓库 Settings → Pages → Custom domain。
+
+> 注意：如果以后要更换域名，先把新域名的解析配好，再改 `CNAME` 与 Pages 设置；否则 `github.io` 地址会被重定向到不可用的域名。
 
 ## 说明
 
