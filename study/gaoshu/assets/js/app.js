@@ -812,19 +812,19 @@
     const reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: Math.max(0, y), behavior: smooth && !reduce ? 'smooth' : 'auto' });
   }
-  // 目标靠近页尾时，按需临时补足滚动空间，确保精确对齐
+  // 目标无法到达目标线时（靠近页尾），按需临时补足滚动空间
   function alignTarget(el) {
     if (!el) return;
     scrollToTarget(el);
-    const gap = el.getBoundingClientRect().top - desiredTop();
-    if (gap <= 2) return;
-    const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-    if (window.scrollY < maxScroll - 2) return;
-    const main = $('#main');
-    if (!main) return;
-    const cur = parseFloat(main.style.paddingBottom) || 0;
-    main.style.paddingBottom = (cur + gap + 24) + 'px';
-    window.scrollTo({ top: window.scrollY + gap, behavior: 'auto' });
+    for (let pass = 0; pass < 3; pass++) {
+      const gap = el.getBoundingClientRect().top - desiredTop();
+      if (gap <= 2) return;
+      const main = $('#main');
+      if (!main) return;
+      const cur = parseFloat(getComputedStyle(main).paddingBottom) || 0;
+      main.style.paddingBottom = (cur + gap + 24) + 'px';
+      scrollToTarget(el);
+    }
   }
   function highlightTarget(el) {
     el.classList.remove('is-target');
