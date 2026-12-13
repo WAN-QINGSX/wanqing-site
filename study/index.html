@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学习 · Wanqing</title>
+<meta name="description" content="按课程整理的学习资料目录：高等数学（郭军、房少梅主编教材配套）。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' font-size='30' font-family='Georgia,serif' fill='white' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('hgmath.theme.v1'); } catch (e) { }
+    if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="stylesheet" href="../assets/site.css">
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../"><b>Wanqing</b><span>PERSONAL SITE</span></a>
+    <nav class="head-nav">
+      <a href="../">首页</a>
+      <a href="./" aria-current="page">学习</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换明暗主题">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.4 8.4 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="crumbs"><a href="../">首页</a><span>/</span><span>学习</span></div>
+  <section class="hero compact">
+    <div class="kicker">LEARNING</div>
+    <h1>学习</h1>
+    <p>按课程整理的学习资料，统一采用「章节 → 知识结构 → 重难点 → 公式 → 习题」的结构。新增课程时在 <code>study/</code> 下建立同名目录，并在此页加入入口即可。</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>课程</h2><span>1 门已上线</span></div>
+    <div class="cards">
+      <a class="card" href="gaoshu/">
+        <div class="card-no">MATH · 01</div>
+        <h3>高等数学</h3>
+        <p>郭军、房少梅主编《高等数学》配套学习模块：11 章、65 节，含知识结构图、57 处重难点、132 条公式与 91 道习题解析。</p>
+        <div class="card-foot">
+          <span class="chip">11 章 65 节</span>
+          <span class="chip">公式检索</span>
+          <span class="chip">错题本</span>
+        </div>
+      </a>
+      <div class="card ghost">
+        <h3>下一门课程</h3>
+        <p>把课程目录放进 <code>study/</code>，再把入口加到这一页。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="margin-top:26px">
+    <div class="section-head"><h2>高等数学 · 章节</h2><span>共 11 章</span></div>
+    <div class="list">
+      <a class="list-row" href="gaoshu/#/ch/1/overview"><span class="list-no">01</span><span class="list-title">函数与极限</span><span class="list-meta">10 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/2/overview"><span class="list-no">02</span><span class="list-title">导数与微分</span><span class="list-meta">5 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/3/overview"><span class="list-no">03</span><span class="list-title">微分中值定理与导数的应用</span><span class="list-meta">7 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/4/overview"><span class="list-no">04</span><span class="list-title">不定积分</span><span class="list-meta">5 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/5/overview"><span class="list-no">05</span><span class="list-title">定积分及其应用</span><span class="list-meta">5 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/6/overview"><span class="list-no">06</span><span class="list-title">空间解析几何初步</span><span class="list-meta">4 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/7/overview"><span class="list-no">07</span><span class="list-title">多元函数微分法及其应用</span><span class="list-meta">8 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/8/overview"><span class="list-no">08</span><span class="list-title">重积分</span><span class="list-meta">4 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/9/overview"><span class="list-no">09</span><span class="list-title">曲线积分与曲面积分</span><span class="list-meta">6 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/10/overview"><span class="list-no">10</span><span class="list-title">无穷级数</span><span class="list-meta">6 节</span></a>
+      <a class="list-row" href="gaoshu/#/ch/11/overview"><span class="list-no">11</span><span class="list-title">微分方程</span><span class="list-meta">5 节</span></a>
+    </div>
+  </section>
+</main>
+
+<footer class="site-foot wrap">
+  <span>© 2026 wanqing.eu.cc</span>
+  <span><a href="gaoshu/">高等数学学习中心</a></span>
+</footer>
+
+<script>
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = cur;
+    try { localStorage.setItem('hgmath.theme.v1', cur); } catch (e) { }
+  });
+</script>
+</body>
+</html>
