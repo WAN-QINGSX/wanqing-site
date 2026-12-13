@@ -58,16 +58,26 @@ node study/gaoshu/tools/validate.js
 
 ## 部署
 
-仓库推送 `main` 后，GitHub Actions 会自动发布到 GitHub Pages（见 `.github/workflows/pages.yml`），`CNAME` 已指定 `wanqing.eu.cc`。
+- 线上地址：<https://wan-qingsx.github.io/wanqing-site/>
+- 远程仓库：`WAN-QINGSX/wanqing-site`，推送 `main` 后由 GitHub Actions 自动部署（`.github/workflows/pages.yml`）
+- Pages 的 Source 需设为 **GitHub Actions**（首次需在仓库 Settings → Pages 手动选择一次）
 
-首次启用需要在仓库 **Settings → Pages** 把 Source 设为 **GitHub Actions**，并在域名服务商配置：
+### 自定义域名（待绑定）
+
+`wanqing.eu.cc` 目前没有解析记录，因此仓库中**暂未保留 `CNAME`**：若先写入 CNAME，GitHub 会把默认的 `github.io` 地址重定向到尚不可用的域名。待域名配置完成后：
+
+1. 在域名商添加记录：
 
 | 类型 | 主机记录 | 值 |
 |---|---|---|
-| A | @ | 185.199.108.153 / 185.199.109.153 / 185.199.110.153 / 185.199.111.153 |
-| CNAME | www | `<用户名>.github.io` |
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | `wan-qingsx.github.io` |
 
-然后在 Pages 中勾选 Enforce HTTPS。
+2. 在仓库根目录加回 `CNAME`（内容 `wanqing.eu.cc`）并推送；
+3. 在 Settings → Pages → Custom domain 填入域名，证书签发后勾选 **Enforce HTTPS**。
 
 ## 说明
 
