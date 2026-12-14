@@ -1,6 +1,6 @@
 # wanqing.eu.cc
 
-个人站点源码。当前上线「学习 / 高等数学」学习模块，按课程组织，便于继续追加其他内容。
+个人站点源码。内容统一放在「学习」目录下：高等数学学习模块与 3D 建模场景，便于继续追加其他内容。
 
 ## 目录结构
 
@@ -14,6 +14,10 @@
 │     ├─ assets/              样式、脚本、离线 KaTeX
 │     ├─ data/ch01–ch11.js    11 章内容数据
 │     └─ tools/validate.js    数据与公式校验脚本
+│  └─ 3d-modeling/            3D 建模（场景目录）
+│     ├─ index.html           场景入口
+│     ├─ README.md            目录约定与新增、更新步骤
+│     └─ changsha-wuyi-rain-night/   长沙 · 五一商圈雨夜漫游（index.html + dist/app.js + preview.jpg）
 ├─ assets/site.css            主页与学习目录共用样式
 ├─ CNAME                      GitHub Pages 自定义域名
 └─ .github/workflows/pages.yml
@@ -35,6 +39,14 @@ python -m http.server 8000
 1. 在 `study/` 下建立目录（例如 `study/linear-algebra/`），放入该课程的 `index.html` 与资源。
 2. 在 `study/index.html` 的「课程」卡片区加入入口。
 3. 在 `index.html` 的「学习」区块按需添加入口。
+
+### 新增或更新 3D 场景
+
+1. 在 `study/3d-modeling/` 下建立场景目录，放入 `index.html` 与静态资源。
+2. 在 `study/3d-modeling/index.html` 的「场景」卡片区加入入口；全屏场景在链接后加 `?back=../index.html` 会出现返回链接。
+3. 现有场景的源码在独立私有仓库 `WAN-QINGSX/wanqing-3d`，站点只放构建产物；更新时重新构建后覆盖 `index.html` 与 `dist/app.js`。
+
+详见 `study/3d-modeling/README.md`。
 
 ### 新增一章（高等数学）
 

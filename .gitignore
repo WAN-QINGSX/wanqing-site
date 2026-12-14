@@ -16,3 +16,7 @@ desktop.ini
 
 # WorkBuddy 本地数据
 .workbuddy/
+
+# 3D 场景的构建产物要随站点一起发布（仅 study/3d-modeling 下例外）
+!study/3d-modeling/*/dist/
+!study/3d-modeling/*/dist/**

@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3D 建模 · Wanqing</title>
+<meta name="description" content="3D 建模学习内容：在浏览器里实时生成的交互式三维场景，目前包含长沙五一商圈雨夜漫游。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' font-size='30' font-family='Georgia,serif' fill='white' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('hgmath.theme.v1'); } catch (e) { }
+    if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="stylesheet" href="../../assets/site.css">
+<style>
+  /* 本页专用：带缩略图的场景卡片占两列 */
+  .card.wide { grid-column: span 2; }
+  .card .thumb {
+    display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover;
+    border-radius: 10px; border: 1px solid var(--line); background: #05060b;
+  }
+  @media (max-width: 640px) { .card.wide { grid-column: span 1; } }
+</style>
+</head>
+<body>
+<header class="site-head">
+  <div class="wrap">
+    <a class="brand" href="../../index.html"><b>Wanqing</b><span>PERSONAL SITE</span></a>
+    <nav class="head-nav">
+      <a href="../../index.html">首页</a>
+      <a href="../index.html">学习</a>
+      <a href="./" aria-current="page">3D 建模</a>
+      <button class="theme-btn" id="themeBtn" type="button" aria-label="切换明暗主题">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.4 8.4 0 1 0 20 14.5Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="crumbs"><a href="../../index.html">首页</a><span>/</span><a href="../index.html">学习</a><span>/</span><span>3D 建模</span></div>
+  <section class="hero compact">
+    <div class="kicker">3D MODELING</div>
+    <h1>3D 建模</h1>
+    <p>用 Three.js 等技术做的交互式三维场景，全部在浏览器里实时生成，点开就能探索。每个场景一个独立目录，新增时在 <code>study/3d-modeling/</code> 下建目录，再把入口加到这一页。</p>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>场景</h2><span>1 个已上线</span></div>
+    <div class="cards">
+      <a class="card wide" href="changsha-wuyi-rain-night/index.html?back=../index.html">
+        <img class="thumb" src="changsha-wuyi-rain-night/preview.jpg" alt="长沙五一商圈雨夜漫游场景预览" width="960" height="540" loading="lazy">
+        <div class="card-no">SCENE 01</div>
+        <h3>长沙 · 五一商圈雨夜漫游</h3>
+        <p>以 IFS 国金中心与五一广场为核心的高密度夜景街区：霓虹招牌、步行街人潮、雨夜湿地面的灯光倒影。键盘移动、鼠标转视角，可自由探索街区。</p>
+        <div class="card-foot">
+          <span class="chip">Three.js</span>
+          <span class="chip">实时渲染</span>
+          <span class="chip">键鼠漫游</span>
+        </div>
+      </a>
+      <div class="card ghost">
+        <h3>下一个场景</h3>
+        <p>把场景目录放进本目录，再把入口加到这一页。</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" style="margin-top:26px">
+    <div class="section-head"><h2>操作</h2><span>场景内按键</span></div>
+    <div class="list">
+      <div class="list-row"><span class="list-no">WASD</span><span class="list-title">前后左右移动</span><span class="list-meta">方向键亦可</span></div>
+      <div class="list-row"><span class="list-no">鼠标</span><span class="list-title">转动视角</span><span class="list-meta">点击画面锁定指针，Esc 释放</span></div>
+      <div class="list-row"><span class="list-no">Shift</span><span class="list-title">加速</span><span class="list-meta">滚轮调速，[ ] 调鼠标灵敏度</span></div>
+      <div class="list-row"><span class="list-no">F</span><span class="list-title">飞行模式</span><span class="list-meta">空格 / C 升降</span></div>
+      <div class="list-row"><span class="list-no">T</span><span class="list-title">自动巡游</span><span class="list-meta">N 雨声开关</span></div>
+      <div class="list-row"><span class="list-no">1 2 3</span><span class="list-title">画质</span><span class="list-meta">M 小地图，H 隐藏界面</span></div>
+    </div>
+    <p style="margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.7">场景需要 WebGL 2，建议用电脑版 Chrome / Edge 打开。帧率偏低时会自动降低画质，也可以手动切换。</p>
+  </section>
+</main>
+
+<footer class="site-foot wrap">
+  <span>© 2026 wanqing.eu.cc</span>
+  <span><a href="../index.html">学习目录</a></span>
+</footer>
+
+<script>
+  document.getElementById('themeBtn').addEventListener('click', function () {
+    var cur = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+    document.documentElement.dataset.theme = cur;
+    try { localStorage.setItem('hgmath.theme.v1', cur); } catch (e) { }
+  });
+</script>
+</body>
+</html>
