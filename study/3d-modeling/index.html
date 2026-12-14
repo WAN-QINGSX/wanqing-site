@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>3D 建模 · Wanqing</title>
-<meta name="description" content="3D 建模学习内容：在浏览器里实时生成的交互式三维场景，目前包含长沙五一商圈雨夜漫游。">
+<meta name="description" content="3D 建模学习内容：在浏览器里实时生成的交互式三维场景，目前包含长沙五一商圈雨夜漫游、富士山下傍晚漂移。">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231d4ed8'/%3E%3Ctext x='32' y='44' font-size='30' font-family='Georgia,serif' fill='white' text-anchor='middle'%3EW%3C/text%3E%3C/svg%3E">
 <script>
   (function () {
@@ -49,7 +49,7 @@
   </section>
 
   <section class="section">
-    <div class="section-head"><h2>场景</h2><span>1 个已上线</span></div>
+    <div class="section-head"><h2>场景</h2><span>2 个已上线</span></div>
     <div class="cards">
       <a class="card wide" href="changsha-wuyi-rain-night/index.html?back=../index.html">
         <img class="thumb" src="changsha-wuyi-rain-night/preview.jpg" alt="长沙五一商圈雨夜漫游场景预览" width="960" height="540">
@@ -62,6 +62,17 @@
           <span class="chip">键鼠漫游</span>
         </div>
       </a>
+      <a class="card wide" href="fuji-sunset-drift/index.html?back=../index.html">
+        <img class="thumb" src="fuji-sunset-drift/preview.jpg" alt="富士山下傍晚漂移场景预览" width="960" height="540">
+        <div class="card-no">SCENE 02</div>
+        <h3>富士山下 · 傍晚漂移</h3>
+        <p>傍晚的富士山脚下：环山赛道绕着一面湖，穿过樱花林、红枫与杉树林，湖中立着鸟居，远处是五重塔和积雪的富士山。三圈计时赛，手刹甩尾漂移计分，漂移蓄能后可以加速。</p>
+        <div class="card-foot">
+          <span class="chip">Three.js</span>
+          <span class="chip">实时渲染</span>
+          <span class="chip">漂移竞速</span>
+        </div>
+      </a>
       <div class="card ghost">
         <h3>下一个场景</h3>
         <p>把场景目录放进本目录，再把入口加到这一页。</p>
@@ -70,7 +81,7 @@
   </section>
 
   <section class="section" style="margin-top:26px">
-    <div class="section-head"><h2>操作</h2><span>场景内按键</span></div>
+    <div class="section-head"><h2>操作 · 长沙 · 五一商圈雨夜漫游</h2><span>键鼠漫游</span></div>
     <div class="list">
       <div class="list-row"><span class="list-no">WASD</span><span class="list-title">前后左右移动</span><span class="list-meta">方向键亦可</span></div>
       <div class="list-row"><span class="list-no">鼠标</span><span class="list-title">转动视角</span><span class="list-meta">点击画面锁定指针，Esc 释放</span></div>
@@ -80,8 +91,22 @@
       <div class="list-row"><span class="list-no">T</span><span class="list-title">自动巡游</span><span class="list-meta">N 雨声开关</span></div>
       <div class="list-row"><span class="list-no">1 2 3</span><span class="list-title">画质</span><span class="list-meta">M 小地图，H 隐藏界面</span></div>
     </div>
-    <p style="margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.7">场景需要 WebGL 2，建议用电脑版 Chrome / Edge 打开。帧率偏低时会自动降低画质，也可以手动切换。</p>
   </section>
+
+  <section class="section" style="margin-top:26px">
+    <div class="section-head"><h2>操作 · 富士山下 · 傍晚漂移</h2><span>键盘驾驶</span></div>
+    <div class="list">
+      <div class="list-row"><span class="list-no">W / S</span><span class="list-title">油门 / 刹车 · 倒车</span><span class="list-meta">方向键亦可</span></div>
+      <div class="list-row"><span class="list-no">A / D</span><span class="list-title">转向</span><span class="list-meta">车速较高时方向打满，车尾会自然滑出</span></div>
+      <div class="list-row"><span class="list-no">空格</span><span class="list-title">手刹漂移</span><span class="list-meta">入弯时按一下把车尾甩出去，靠方向和油门维持</span></div>
+      <div class="list-row"><span class="list-no">Shift</span><span class="list-title">加速</span><span class="list-meta">消耗漂移时攒下的蓄能</span></div>
+      <div class="list-row"><span class="list-no">C</span><span class="list-title">切换镜头</span><span class="list-meta">近追尾 / 远追尾 / 车头</span></div>
+      <div class="list-row"><span class="list-no">R</span><span class="list-title">重新开始</span><span class="list-meta">Esc 暂停</span></div>
+      <div class="list-row"><span class="list-no">1 2 3</span><span class="list-title">画质</span><span class="list-meta">M 静音，H 隐藏界面</span></div>
+    </div>
+    <p style="margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.7">共 3 圈计时赛。漂移会累计积分和连击，撞墙会清空当前这段漂移的连击；标题画面是自动驾驶演示。</p>
+  </section>
+  <p style="margin:14px 0 0;color:var(--muted);font-size:13px;line-height:1.7">场景需要 WebGL 2，建议用电脑版 Chrome / Edge 打开。帧率偏低时会自动降低画质，也可以手动切换。</p>
 </main>
 
 <footer class="site-foot wrap">

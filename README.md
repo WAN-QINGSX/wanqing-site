@@ -27,7 +27,8 @@
 │  └─ 3d-modeling/            3D 建模（场景目录）
 │     ├─ index.html           场景入口
 │     ├─ README.md            目录约定与新增、更新步骤
-│     └─ changsha-wuyi-rain-night/   长沙 · 五一商圈雨夜漫游（index.html + dist/app.js + preview.jpg）
+│     ├─ changsha-wuyi-rain-night/   长沙 · 五一商圈雨夜漫游（index.html + dist/app.js + preview.jpg）
+│     └─ fuji-sunset-drift/          富士山下 · 傍晚漂移（index.html + dist/app.js + preview.jpg）
 ├─ assets/site.css            主页与学习目录共用样式
 ├─ CNAME                      GitHub Pages 自定义域名
 └─ .github/workflows/pages.yml

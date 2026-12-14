@@ -8,9 +8,13 @@
 study/3d-modeling/
 ├─ index.html                 目录页（场景入口，新增场景时在这里加一张卡片）
 ├─ README.md                  本说明
-└─ changsha-wuyi-rain-night/  长沙 · 五一商圈雨夜漫游
+├─ changsha-wuyi-rain-night/  长沙 · 五一商圈雨夜漫游
+│  ├─ index.html              场景页面
+│  ├─ dist/app.js             构建产物（由源码仓库生成，不要手改）
+│  └─ preview.jpg             目录页缩略图（960×540）
+└─ fuji-sunset-drift/         富士山下 · 傍晚漂移
    ├─ index.html              场景页面
-   ├─ dist/app.js             构建产物（由源码仓库生成，不要手改）
+   ├─ dist/app.js             构建产物
    └─ preview.jpg             目录页缩略图（960×540）
 ```
 
@@ -25,10 +29,17 @@ study/3d-modeling/
 
 场景源码在独立仓库 `WAN-QINGSX/wanqing-3d`（私有），这里只放构建产物。改完源码、重新构建后，把两个文件覆盖到场景目录，再提交推送：
 
+| 场景目录 | 源码位置（wanqing-3d 仓库内） |
+|---|---|
+| `changsha-wuyi-rain-night/` | 仓库根目录 |
+| `fuji-sunset-drift/` | `dungeon-drift/` |
+
 ```powershell
-# 在源码仓库目录执行
+# 在源码仓库里对应场景的目录执行
 npm run build
-Copy-Item index.html, dist\app.js <站点仓库>\study\3d-modeling\changsha-wuyi-rain-night\ -Force
+Copy-Item index.html, dist\app.js <站点仓库>\study\3d-modeling\<场景目录>\ -Force
 ```
+
+缩略图 `preview.jpg` 用场景仓库里的截图脚本生成（960×540 的 JPEG）。
 
 `index.html` 是页面骨架，`dist/app.js` 是打包后的全部脚本，两个文件都覆盖即可，场景目录里不需要保留源码。
