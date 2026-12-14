@@ -8,12 +8,22 @@
 .
 ├─ index.html                 个人主页
 ├─ study/
-│  ├─ index.html              学习目录（课程入口 + 高等数学章节索引）
-│  └─ gaoshu/                 高等数学学习中心（独立单页应用）
-│     ├─ index.html
-│     ├─ assets/              样式、脚本、离线 KaTeX
-│     ├─ data/ch01–ch11.js    11 章内容数据
-│     └─ tools/validate.js    数据与公式校验脚本
+│  ├─ index.html              学习目录（课程入口 + 各课程章节索引）
+│  ├─ gaoshu/                 高等数学学习中心（独立单页应用）
+│  │  ├─ index.html
+│  │  ├─ assets/              样式、脚本、离线 KaTeX
+│  │  ├─ data/ch01–ch11.js    11 章内容数据
+│  │  └─ tools/validate.js    数据与公式校验脚本
+│  ├─ dianlu/                 大学电路学习中心（邱关源《电路》第 6 版）
+│  │  ├─ index.html
+│  │  ├─ assets/
+│  │  ├─ data/ch01–ch18.js    18 章内容数据
+│  │  └─ tools/validate.js
+│  ├─ c-lang/                 C 语言学习中心（苏小红《C语言大学实用教程》第 6 版）
+│  │  ├─ index.html
+│  │  ├─ assets/
+│  │  ├─ data/ch01–ch11.js    11 章内容数据（语法卡用 code 字段）
+│  │  └─ tools/validate.js
 │  └─ 3d-modeling/            3D 建模（场景目录）
 │     ├─ index.html           场景入口
 │     ├─ README.md            目录约定与新增、更新步骤
@@ -39,6 +49,27 @@ python -m http.server 8000
 1. 在 `study/` 下建立目录（例如 `study/linear-algebra/`），放入该课程的 `index.html` 与资源。
 2. 在 `study/index.html` 的「课程」卡片区加入入口。
 3. 在 `index.html` 的「学习」区块按需添加入口。
+
+### 已有课程模块
+
+| 目录 | 课程 | 教材 | 规模 |
+|---|---|---|---|
+| `study/gaoshu/` | 高等数学 | 郭军、房少梅 主编 | 11 章 / 65 节 / 132 公式 / 91 题 |
+| `study/dianlu/` | 大学电路 | 邱关源 原著、罗先觉 主编《电路》第 6 版 | 18 章 / 117 节 / 174 公式 / 144 题 |
+| `study/c-lang/` | C 语言 | 苏小红 主编《C语言大学实用教程》第 6 版 | 11 章 / 72 节 / 101 语法卡 / 88 题 |
+
+三个模块结构一致（知识结构 → 重难点 → 公式/语法 → 习题），仅内容与少量文案不同：
+`dianlu` 使用 `window.DL`、进度键 `dianlu.progress.v1`；`c-lang` 使用 `window.CL`、进度键
+`clang.progress.v1`，并把「公式速查」改为「语法速查」，语法卡用 `code` 字段存放代码片段
+（页面渲染时统一转义）。主题键统一为 `hgmath.theme.v1`，保证全站明暗主题一致。
+
+校验命令：
+
+```bash
+node study/gaoshu/tools/validate.js
+node study/dianlu/tools/validate.js
+node study/c-lang/tools/validate.js
+```
 
 ### 新增或更新 3D 场景
 
