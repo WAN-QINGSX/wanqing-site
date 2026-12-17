@@ -1,20 +1,24 @@
 'use strict';
 
 /* ============================================================
-   Wanqing 个人站点 — 静态资源托管 + AI 小助手接口
+   Wanqing 个人站点 — 静态资源托管 + AI 小助手接口 + 账号进度同步
    零外部依赖，运行环境 Node.js 20+
    环境变量：
-     PORT             监听端口（默认 8000）
-     LLM_BASE_URL     OpenAI 兼容接口地址（默认 https://api.deepseek.com/v1）
-     LLM_API_KEY      模型服务密钥（未配置时 /api/chat 返回未配置提示）
-     LLM_MODEL        模型名（默认 deepseek-chat）
-     LLM_DAILY_LIMIT  全站每日调用上限（默认 600）
-     AI_RATE_PER_IP   单 IP 5 分钟内最多提问次数（默认 20）
+     PORT              监听端口（默认 8000）
+     LLM_BASE_URL      OpenAI 兼容接口地址（默认 https://api.deepseek.com/v1）
+     LLM_API_KEY       模型服务密钥（未配置时 /api/chat 返回未配置提示）
+     LLM_MODEL         模型名（默认 deepseek-chat）
+     LLM_DAILY_LIMIT   全站每日调用上限（默认 600）
+     AI_RATE_PER_IP    单 IP 5 分钟内最多提问次数（默认 20）
+     GITHUB_DATA_TOKEN GitHub 细粒度 PAT（仅 Contents 读写，用于持久化账号与进度）
+     GITHUB_DATA_REPO  数据仓库，默认 WAN-QINGSX/wanqing-data（私有）
+     GITHUB_DATA_BRANCH 数据仓库分支，默认 main
    ============================================================ */
 
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
+const crypto = require('crypto');
 
 const PORT = Number(process.env.PORT) || 8000;
 const PUBLIC_DIR = path.join(__dirname, 'public');
@@ -25,12 +29,31 @@ const LLM_MODEL = String(process.env.LLM_MODEL || 'deepseek-chat').trim();
 const LLM_DAILY_LIMIT = Math.max(1, Number(process.env.LLM_DAILY_LIMIT) || 600);
 const AI_RATE_PER_IP = Math.max(1, Number(process.env.AI_RATE_PER_IP) || 20);
 
-// 允许跨域调用 /api/chat 的站点（GitHub Pages 上的 wanqing.eu.cc 静态站）
+// 允许跨域调用本站 API 的站点（GitHub Pages 上的 wanqing.eu.cc 静态站）
 const ALLOWED_ORIGINS = new Set([
   'https://wanqing.eu.cc',
   'https://www.wanqing.eu.cc',
   'https://wan-qingsx.github.io'
 ]);
+
+// 账号与学习进度持久化（GitHub 私有数据仓库）
+const GH_DATA_TOKEN = String(process.env.GITHUB_DATA_TOKEN || '').trim();
+const GH_DATA_REPO = String(process.env.GITHUB_DATA_REPO || 'WAN-QINGSX/wanqing-data').trim();
+const GH_DATA_BRANCH = String(process.env.GITHUB_DATA_BRANCH || 'main').trim();
+const GH_DATA_ENABLED = Boolean(GH_DATA_TOKEN && /^[\w.-]+\/[\w.-]+$/.test(GH_DATA_REPO));
+const GH_API_BASE = 'https://api.github.com';
+const PROGRESS_MODULES = ['gaoshu', 'dianlu', 'c-lang'];
+const AUTH_BODY_MAX = 64 * 1024;
+const PROGRESS_BODY_MAX = 256 * 1024;
+const AUTH_TOKEN_TTL_MS = 180 * 24 * 3600 * 1000;
+const AUTH_RATE_MAX = 30;           // 单 IP 10 分钟内登录/注册次数
+const AUTH_RATE_WINDOW_MS = 10 * 60 * 1000;
+const PROGRESS_WRITE_MAX = 150;     // 单账号 5 分钟内进度写入次数
+const PROGRESS_WRITE_WINDOW_MS = 5 * 60 * 1000;
+// 会话签名密钥：由服务端密钥派生，不在前端暴露；环境变量变化后旧登录态自然失效
+const AUTH_SECRET = crypto.createHash('sha256')
+  .update('wanqing-auth-v1|' + GH_DATA_TOKEN + '|' + LLM_API_KEY)
+  .digest();
 
 const MAX_BODY_BYTES = 64 * 1024;
 const MAX_HISTORY = 12;
@@ -73,7 +96,7 @@ const SITE_PROMPT = [
   '- C 语言学习中心（/study/c-lang/）：苏小红主编《C语言大学实用教程》第 6 版配套，11 章 72 节、51 处重难点、101 条语法卡、88 道习题；它的「公式速查」页签改为「语法速查」。',
   '- 3D 建模（/study/3d-modeling/）：两个在浏览器内实时渲染的三维场景——「长沙 · 五一商圈雨夜漫游」（键鼠自由探索雨夜街景）与「富士山下 · 傍晚漂移」（键盘驾驶漂移竞速）。',
   '- 每个课程学习中心有四个页签：知识结构（overview）、重难点（keypoints）、公式/语法（formulas）、习题（exercises）。',
-  '- 其他功能：全站搜索（Ctrl+K，可定位到具体节次/题号）、学习进度与错题本（保存在浏览器 localStorage，不跨设备同步）、明暗主题切换、手机端目录抽屉。',
+  '- 其他功能：全站搜索（Ctrl+K，可定位到具体节次/题号）、学习进度与错题本（未登录时保存在浏览器 localStorage；页面右上角可用邮箱 + 密码注册 / 登录，登录后进度与错题本会自动同步到账号，在不同设备登录同一账号即可共享）、明暗主题切换、手机端目录抽屉。',
   '- 习题类型：选择、填空、判断，提交后即时判分并给出分步解析；做错的题会自动进入错题本，答对后移出。',
   '',
   '【回答要求】',
@@ -111,8 +134,8 @@ function applyCors(req, res) {
   if (origin && ALLOWED_ORIGINS.has(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST, PUT, OPTIONS');
+    res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
     res.setHeader('Access-Control-Max-Age', '86400');
   }
 }
@@ -173,7 +196,8 @@ function checkRateLimit(ip) {
 
 /* ---------------- 请求体与消息归一化 ---------------- */
 
-function readJsonBody(req) {
+function readJsonBody(req, maxBytes) {
+  const limit = maxBytes || MAX_BODY_BYTES;
   return new Promise((resolve, reject) => {
     let size = 0;
     let settled = false;
@@ -181,7 +205,7 @@ function readJsonBody(req) {
     req.on('data', (chunk) => {
       if (settled) return;
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (size > limit) {
         settled = true;
         reject(Object.assign(new Error('body_too_large'), { status: 413 }));
         return;
@@ -393,6 +417,342 @@ async function handleChat(req, res) {
   }
 }
 
+/* ---------------- 账号与学习进度同步（GitHub 私有仓库持久化） ---------------- */
+
+function sleep(ms) { return new Promise((resolve) => setTimeout(resolve, ms)); }
+
+const authHits = new Map();
+const progressWrites = new Map();
+
+function checkWindowLimit(map, key, max, windowMs) {
+  const now = Date.now();
+  let hits = map.get(key);
+  if (!hits) { hits = []; map.set(key, hits); }
+  while (hits.length && now - hits[0] > windowMs) hits.shift();
+  if (hits.length >= max) {
+    const retryAfter = Math.max(1, Math.ceil((hits[0] + windowMs - now) / 1000));
+    return { ok: false, retryAfter };
+  }
+  hits.push(now);
+  if (map.size > 5000) {
+    for (const [k, v] of map) {
+      if (!v.length || now - v[v.length - 1] > windowMs) map.delete(k);
+    }
+  }
+  return { ok: true };
+}
+
+function ghHeaders(extra) {
+  return Object.assign({
+    Authorization: 'Bearer ' + GH_DATA_TOKEN,
+    Accept: 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'wanqing-site-backend'
+  }, extra || {});
+}
+
+async function ghFetchJson(method, apiPath, body) {
+  const res = await fetch(GH_API_BASE + apiPath, {
+    method,
+    headers: ghHeaders(body ? { 'Content-Type': 'application/json' } : null),
+    body: body ? JSON.stringify(body) : undefined,
+    signal: AbortSignal.timeout(20000)
+  });
+  const text = await res.text();
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch (e) { json = null; }
+  return { status: res.status, ok: res.ok, json };
+}
+
+async function ghGetJson(pathInRepo) {
+  const apiPath = '/repos/' + GH_DATA_REPO + '/contents/' + pathInRepo + '?ref=' + encodeURIComponent(GH_DATA_BRANCH);
+  const r = await ghFetchJson('GET', apiPath);
+  if (r.status === 404) return { exists: false, sha: null, data: null };
+  if (!r.ok) {
+    if (r.status === 403 && r.json && /rate limit/i.test(String(r.json.message || ''))) {
+      throw Object.assign(new Error('gh_rate_limited'), { status: 503 });
+    }
+    throw Object.assign(new Error('gh_get_failed'), { status: r.status });
+  }
+  const b64 = String((r.json && r.json.content) || '').replace(/\s+/g, '');
+  let data = null;
+  if (b64) {
+    try { data = JSON.parse(Buffer.from(b64, 'base64').toString('utf8')); } catch (e) { data = null; }
+  }
+  return { exists: true, sha: r.json.sha, data };
+}
+
+async function ghPutJson(pathInRepo, data, message, sha) {
+  const body = {
+    message,
+    content: Buffer.from(JSON.stringify(data, null, 2) + '\n', 'utf8').toString('base64'),
+    branch: GH_DATA_BRANCH
+  };
+  if (sha) body.sha = sha;
+  const r = await ghFetchJson('PUT', '/repos/' + GH_DATA_REPO + '/contents/' + pathInRepo, body);
+  if (r.status === 200 || r.status === 201) {
+    return { ok: true, sha: r.json && r.json.content ? r.json.content.sha : null };
+  }
+  return { ok: false, status: r.status, message: (r.json && r.json.message) || '' };
+}
+
+// 读文件 → buildFn 生成新内容 → 带 SHA 写回；并发冲突时自动重读重试
+// buildFn 返回 null 表示无需写入
+async function ghUpdateJson(pathInRepo, buildFn, message) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const cur = await ghGetJson(pathInRepo);
+    const next = await buildFn(cur.data, cur.exists);
+    if (next === null || next === undefined) return { ok: true, skipped: true };
+    const put = await ghPutJson(pathInRepo, next, message, cur.exists ? cur.sha : undefined);
+    if (put.ok) return { ok: true, sha: put.sha };
+    if (put.status === 409 || put.status === 422 || put.status === 404) {
+      await sleep(180 + attempt * 220 + Math.floor(Math.random() * 120));
+      continue;
+    }
+    throw Object.assign(new Error('gh_put_failed'), { status: put.status });
+  }
+  throw Object.assign(new Error('gh_conflict'), { status: 409 });
+}
+
+function normalizeEmail(v) {
+  return String(v == null ? '' : v).trim().toLowerCase();
+}
+function isValidEmail(email) {
+  return email.length >= 5 && email.length <= 254
+    && /^[a-z0-9._%+-]+@[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(email)
+    && /\.[a-z]{2,}$/.test(email);
+}
+function scryptAsync(password, salt) {
+  return new Promise((resolve, reject) => {
+    crypto.scrypt(password, salt, 32, { N: 16384, r: 8, p: 1 }, (err, key) => (err ? reject(err) : resolve(key)));
+  });
+}
+function progressPath(email) {
+  const key = crypto.createHash('sha256').update('wanqing-progress|' + email).digest('hex').slice(0, 40);
+  return 'progress/' + key + '.json';
+}
+function makeSessionToken(email) {
+  const now = Date.now();
+  const payload = Buffer.from(JSON.stringify({ sub: email, iat: now, exp: now + AUTH_TOKEN_TTL_MS }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+function verifySessionToken(token) {
+  if (typeof token !== 'string' || token.length < 10 || token.length > 2048) return null;
+  const dot = token.indexOf('.');
+  if (dot <= 0) return null;
+  const payload = token.slice(0, dot);
+  const sig = token.slice(dot + 1);
+  const expected = crypto.createHmac('sha256', AUTH_SECRET).update(payload).digest('base64url');
+  const a = Buffer.from(sig, 'utf8');
+  const b = Buffer.from(expected, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const obj = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    if (!obj || typeof obj.sub !== 'string' || !(Number(obj.exp) > Date.now())) return null;
+    return obj.sub;
+  } catch (e) {
+    return null;
+  }
+}
+function authEmail(req) {
+  const m = /^Bearer\s+(.+)$/i.exec(String(req.headers.authorization || '').trim());
+  if (!m) return null;
+  return verifySessionToken(m[1].trim());
+}
+function sanitizeProgress(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  for (const k of Object.keys(raw)) {
+    if (PROGRESS_MODULES.indexOf(k) === -1) return null;
+  }
+  const out = {};
+  let total = 0;
+  for (const name of PROGRESS_MODULES) {
+    const value = raw[name];
+    if (value === undefined || value === null) continue;
+    if (typeof value !== 'object' || Array.isArray(value)) return null;
+    const text = JSON.stringify(value);
+    if (!text || text.length > 120000 || total + text.length > 200000) return null;
+    total += text.length;
+    try { out[name] = JSON.parse(text); } catch (e) { return null; }
+  }
+  return out;
+}
+function failJson(res, status, error, message) {
+  const obj = { error, message };
+  return sendJson(res, status, obj);
+}
+function bodyError(res, err, fallback) {
+  const status = err && err.status ? err.status : 400;
+  const message = status === 413 ? '提交内容过大。' : (fallback || '请求格式不正确。');
+  return failJson(res, status, status === 413 ? 'body_too_large' : 'bad_request', message);
+}
+
+async function handleRegister(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return failJson(res, 405, 'method_not_allowed', '仅支持 POST 请求。');
+  }
+  const lim = checkWindowLimit(authHits, 'reg:' + clientIp(req), AUTH_RATE_MAX, AUTH_RATE_WINDOW_MS);
+  if (!lim.ok) return failJson(res, 429, 'rate_limited', '操作太频繁，请 ' + lim.retryAfter + ' 秒后再试。');
+
+  let body;
+  try { body = await readJsonBody(req, AUTH_BODY_MAX); } catch (err) { return bodyError(res, err); }
+  if (!body || typeof body !== 'object') return failJson(res, 400, 'bad_request', '请求格式不正确。');
+
+  const email = normalizeEmail(body.email);
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!isValidEmail(email)) return failJson(res, 400, 'invalid_email', '请输入有效的邮箱地址。');
+  if (password.length < 6 || password.length > 128) return failJson(res, 400, 'invalid_password', '密码长度需在 6～128 位之间。');
+
+  let progress = {};
+  if (body.progress !== undefined && body.progress !== null) {
+    const clean = sanitizeProgress(body.progress);
+    if (!clean) return failJson(res, 400, 'invalid_progress', '本地学习进度格式不正确，无法同步。');
+    progress = clean;
+  }
+
+  const salt = crypto.randomBytes(16);
+  const hash = await scryptAsync(password, salt);
+  const createdAt = new Date().toISOString();
+  const record = { email, salt: salt.toString('hex'), hash: hash.toString('hex'), createdAt };
+
+  let taken = false;
+  await ghUpdateJson('users.json', async (cur) => {
+    const doc = (cur && typeof cur === 'object' && cur.users && typeof cur.users === 'object')
+      ? cur : { version: 1, users: {} };
+    if (doc.users[email]) { taken = true; return null; }
+    doc.version = 1;
+    doc.users[email] = record;
+    return doc;
+  }, '注册用户');
+
+  if (taken) return failJson(res, 409, 'email_taken', '该邮箱已注册，请直接登录。');
+
+  try {
+    await ghUpdateJson(progressPath(email), async (cur) => {
+      if (cur && cur.progress && typeof cur.progress === 'object' && Object.keys(cur.progress).length) return null;
+      return { v: 1, email, updatedAt: new Date().toISOString(), progress };
+    }, '初始化学习进度');
+  } catch (err) {
+    // 进度初始化失败不影响注册结果，客户端登录后会自动重传
+    console.error('[auth] init progress failed:', err && err.message ? err.message : err);
+  }
+
+  return sendJson(res, 200, { ok: true, token: makeSessionToken(email), email });
+}
+
+async function handleLogin(req, res) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return failJson(res, 405, 'method_not_allowed', '仅支持 POST 请求。');
+  }
+  const lim = checkWindowLimit(authHits, 'login:' + clientIp(req), AUTH_RATE_MAX, AUTH_RATE_WINDOW_MS);
+  if (!lim.ok) return failJson(res, 429, 'rate_limited', '尝试太频繁，请 ' + lim.retryAfter + ' 秒后再试。');
+
+  let body;
+  try { body = await readJsonBody(req, AUTH_BODY_MAX); } catch (err) { return bodyError(res, err); }
+  if (!body || typeof body !== 'object') return failJson(res, 400, 'bad_request', '请求格式不正确。');
+
+  const email = normalizeEmail(body.email);
+  const password = typeof body.password === 'string' ? body.password : '';
+  if (!isValidEmail(email) || !password) {
+    return failJson(res, 400, 'bad_request', '请填写邮箱和密码。');
+  }
+
+  const cur = await ghGetJson('users.json');
+  const rec = cur.data && cur.data.users ? cur.data.users[email] : null;
+  if (!rec || typeof rec.salt !== 'string' || typeof rec.hash !== 'string') {
+    await scryptAsync(password, Buffer.alloc(16, 7)); // 让不存在的账号也走一遍哈希耗时
+    return failJson(res, 401, 'invalid_credentials', '邮箱或密码不正确。');
+  }
+  const salt = Buffer.from(rec.salt, 'hex');
+  const stored = Buffer.from(rec.hash, 'hex');
+  const derived = await scryptAsync(password, salt);
+  if (derived.length !== stored.length || !crypto.timingSafeEqual(derived, stored)) {
+    return failJson(res, 401, 'invalid_credentials', '邮箱或密码不正确。');
+  }
+  return sendJson(res, 200, { ok: true, token: makeSessionToken(email), email });
+}
+
+async function handleMe(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return failJson(res, 405, 'method_not_allowed', '仅支持 GET 请求。');
+  }
+  const email = authEmail(req);
+  if (!email) return failJson(res, 401, 'unauthorized', '登录已失效，请重新登录。');
+  return sendJson(res, 200, { ok: true, email });
+}
+
+async function handleGetProgress(req, res) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, PUT');
+    return failJson(res, 405, 'method_not_allowed', '仅支持 GET / PUT 请求。');
+  }
+  const email = authEmail(req);
+  if (!email) return failJson(res, 401, 'unauthorized', '登录已失效，请重新登录。');
+  const cur = await ghGetJson(progressPath(email));
+  if (!cur.exists || !cur.data || typeof cur.data !== 'object') {
+    return sendJson(res, 200, { ok: true, progress: null, updatedAt: null });
+  }
+  const progress = (cur.data.progress && typeof cur.data.progress === 'object') ? cur.data.progress : {};
+  return sendJson(res, 200, { ok: true, progress, updatedAt: cur.data.updatedAt || null });
+}
+
+async function handlePutProgress(req, res) {
+  if (req.method !== 'PUT') {
+    res.setHeader('Allow', 'GET, PUT');
+    return failJson(res, 405, 'method_not_allowed', '仅支持 GET / PUT 请求。');
+  }
+  const email = authEmail(req);
+  if (!email) return failJson(res, 401, 'unauthorized', '登录已失效，请重新登录。');
+  const lim = checkWindowLimit(progressWrites, email, PROGRESS_WRITE_MAX, PROGRESS_WRITE_WINDOW_MS);
+  if (!lim.ok) return failJson(res, 429, 'rate_limited', '同步太频繁，请稍后再试。');
+
+  let body;
+  try { body = await readJsonBody(req, PROGRESS_BODY_MAX); } catch (err) { return bodyError(res, err, '请求格式不正确。'); }
+  if (!body || typeof body !== 'object') return failJson(res, 400, 'bad_request', '请求格式不正确。');
+  const progress = sanitizeProgress(body.progress);
+  if (!progress) return failJson(res, 400, 'invalid_progress', '进度数据格式不正确或过大。');
+
+  let saved = null;
+  await ghUpdateJson(progressPath(email), async (cur) => {
+    if (cur && cur.progress && JSON.stringify(cur.progress) === JSON.stringify(progress)) {
+      saved = { updatedAt: cur.updatedAt || null, unchanged: true };
+      return null;
+    }
+    const nowIso = new Date().toISOString();
+    saved = { updatedAt: nowIso, unchanged: false };
+    return { v: 1, email, updatedAt: nowIso, progress };
+  }, '更新学习进度');
+
+  return sendJson(res, 200, { ok: true, updatedAt: saved && saved.updatedAt, unchanged: Boolean(saved && saved.unchanged) });
+}
+
+async function handleApi(req, res, pathname) {
+  if (!GH_DATA_ENABLED) {
+    return failJson(res, 503, 'storage_not_configured', '账号与进度同步服务尚未配置，请稍后再试。');
+  }
+  try {
+    if (pathname === '/api/auth/register') return await handleRegister(req, res);
+    if (pathname === '/api/auth/login') return await handleLogin(req, res);
+    if (pathname === '/api/auth/me') return await handleMe(req, res);
+    if (pathname === '/api/progress') {
+      if (req.method === 'PUT') return await handlePutProgress(req, res);
+      return await handleGetProgress(req, res);
+    }
+    return failJson(res, 404, 'not_found', '接口不存在。');
+  } catch (err) {
+    console.error('[auth] error:', err && err.message ? err.message : err);
+    if (!res.headersSent) {
+      if (err && err.status === 409) return failJson(res, 409, 'conflict', '数据正忙，请稍后重试。');
+      return failJson(res, 502, 'storage_unavailable', '账号数据服务暂时不可用，请稍后再试。');
+    }
+    if (!res.writableEnded) res.end();
+  }
+}
+
 /* ---------------- 静态资源托管 ---------------- */
 
 function serveStatic(req, res, pathname) {
@@ -440,22 +800,30 @@ const server = http.createServer((req, res) => {
     return sendText(res, 400, 'Bad Request');
   }
 
-  if (pathname === '/api/chat') {
+  if (pathname === '/api/health' || pathname === '/healthz') {
+    return sendJson(res, 200, { ok: true, ai_configured: Boolean(LLM_API_KEY), model: LLM_MODEL, accounts_configured: GH_DATA_ENABLED });
+  }
+  if (pathname === '/api/chat' || pathname.indexOf('/api/') === 0) {
     applyCors(req, res);
     if (req.method === 'OPTIONS') {
       res.writeHead(204);
       res.end();
       return;
     }
-    handleChat(req, res).catch((err) => {
-      console.error('[ai] unexpected error:', err && err.stack ? err.stack : err);
+    if (pathname === '/api/chat') {
+      handleChat(req, res).catch((err) => {
+        console.error('[ai] unexpected error:', err && err.stack ? err.stack : err);
+        if (!res.headersSent) sendJson(res, 500, { error: 'internal_error', message: '服务器内部错误，请稍后再试。' });
+        else if (!res.writableEnded) res.end();
+      });
+      return;
+    }
+    handleApi(req, res, pathname).catch((err) => {
+      console.error('[api] unexpected error:', err && err.stack ? err.stack : err);
       if (!res.headersSent) sendJson(res, 500, { error: 'internal_error', message: '服务器内部错误，请稍后再试。' });
       else if (!res.writableEnded) res.end();
     });
     return;
-  }
-  if (pathname === '/api/health' || pathname === '/healthz') {
-    return sendJson(res, 200, { ok: true, ai_configured: Boolean(LLM_API_KEY), model: LLM_MODEL });
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') {
     return sendText(res, 405, 'Method Not Allowed');
@@ -464,7 +832,7 @@ const server = http.createServer((req, res) => {
 });
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log('[server] listening on 0.0.0.0:' + PORT + ' (public=' + PUBLIC_DIR + ', model=' + LLM_MODEL + ', ai=' + (LLM_API_KEY ? 'configured' : 'not configured') + ')');
+  console.log('[server] listening on 0.0.0.0:' + PORT + ' (public=' + PUBLIC_DIR + ', model=' + LLM_MODEL + ', ai=' + (LLM_API_KEY ? 'configured' : 'not configured') + ', accounts=' + (GH_DATA_ENABLED ? 'configured' : 'not configured') + ')');
 });
 
 server.on('error', (err) => {
