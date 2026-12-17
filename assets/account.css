@@ -1,0 +1,317 @@
+/* ============================================================
+   账号登录 / 注册 / 学习进度同步 —— 全站共享样式
+   颜色全部取自各页面已有的主题变量，自动适配明暗主题
+   ============================================================ */
+
+.acct-btn,
+.acct-mask,
+.acct-dialog,
+.acct-dialog *,
+.acct-toast { box-sizing: border-box; }
+
+/* ---------- 顶栏账号按钮 ---------- */
+.acct-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  max-width: 190px;
+  padding: 0 11px;
+  border: 1px solid var(--line, #e3e7ee);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, var(--text-2, #3d4552));
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 13px;
+  font-weight: 550;
+  line-height: 1;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  transition: border-color .15s ease, color .15s ease, background .15s ease;
+}
+.acct-btn:hover {
+  color: var(--accent, #1d4ed8);
+  border-color: var(--accent-line, #c7d5ff);
+  background: var(--accent-soft, #edf1ff);
+}
+.acct-btn:focus-visible { outline: 2px solid var(--accent, #1d4ed8); outline-offset: 2px; }
+.acct-btn .acct-ico { flex: 0 0 auto; display: inline-flex; align-items: center; justify-content: center; }
+.acct-btn .acct-txt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-avatar {
+  flex: 0 0 auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--accent, #1d4ed8), var(--accent-2, #3b6cf0));
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+}
+html[data-theme="dark"] .acct-avatar { color: #0d0f13; }
+.acct-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted, #6b7484);
+}
+.acct-dot.is-synced { background: #1f9d55; }
+.acct-dot.is-syncing { background: #d28a1c; animation: acct-pulse 1s ease-in-out infinite; }
+.acct-dot.is-error { background: #cf3b4c; }
+
+@keyframes acct-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .35; }
+}
+
+/* ---------- 弹窗 ---------- */
+.acct-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(10, 14, 24, .46);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+  animation: acct-fade .15s ease;
+}
+.acct-mask[hidden] { display: none; }
+body.acct-modal-open { overflow: hidden; }
+
+@keyframes acct-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes acct-pop {
+  from { opacity: 0; transform: translateY(10px) scale(.985); }
+  to { opacity: 1; transform: none; }
+}
+
+.acct-dialog {
+  width: min(400px, 100%);
+  max-height: calc(100vh - 36px);
+  overflow: auto;
+  padding: 18px 20px 20px;
+  background: var(--surface, #fff);
+  color: var(--ink, var(--text, #14171c));
+  border: 1px solid var(--line, #e3e7ee);
+  border-radius: 18px;
+  box-shadow: 0 28px 64px -18px rgba(16, 24, 40, .35), 0 8px 20px -8px rgba(16, 24, 40, .16);
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 14px;
+  line-height: 1.6;
+  text-align: left;
+  animation: acct-pop .18s ease;
+}
+html[data-theme="dark"] .acct-dialog { box-shadow: 0 28px 64px -16px rgba(0, 0, 0, .85); }
+
+.acct-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.acct-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 680;
+  letter-spacing: -.01em;
+  color: var(--ink, var(--text, #14171c));
+}
+.acct-close {
+  flex: 0 0 auto;
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted, #6b7484);
+  cursor: pointer;
+}
+.acct-close:hover { background: var(--surface-2, #f1f3f7); color: var(--ink, var(--text, #14171c)); }
+
+/* ---------- 登录 / 注册切换 ---------- */
+.acct-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  padding: 4px;
+  margin-bottom: 14px;
+  border-radius: 11px;
+  background: var(--surface-2, #f1f3f7);
+  border: 1px solid var(--line, #e3e7ee);
+}
+.acct-tabs[hidden] { display: none; }
+.acct-tab {
+  height: 32px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted, #6b7484);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.acct-tab.is-active {
+  background: var(--surface, #fff);
+  color: var(--accent, #1d4ed8);
+  box-shadow: 0 1px 3px rgba(16, 24, 40, .12);
+}
+
+/* ---------- 表单 ---------- */
+.acct-form[hidden] { display: none; }
+.acct-field {
+  display: block;
+  margin-bottom: 12px;
+}
+.acct-field > span {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--ink-2, var(--text-2, #3d4552));
+}
+.acct-input {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong, #cfd6e2);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--ink, var(--text, #14171c));
+  font: inherit;
+  font-size: 14px;
+  outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.acct-input::placeholder { color: var(--muted, #6b7484); opacity: .75; }
+.acct-input:focus {
+  border-color: var(--accent, #1d4ed8);
+  box-shadow: 0 0 0 3px var(--accent-soft, #edf1ff);
+}
+.acct-msg {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(207, 59, 76, .1);
+  border: 1px solid rgba(207, 59, 76, .28);
+  color: #c22f43;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+html[data-theme="dark"] .acct-msg { color: #ff9aa8; }
+.acct-msg[hidden] { display: none; }
+.acct-submit {
+  width: 100%;
+  height: 40px;
+  margin-top: 2px;
+  border: 0;
+  border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent, #1d4ed8), var(--accent-2, #3b6cf0));
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 620;
+  cursor: pointer;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.acct-submit:hover { opacity: .94; }
+.acct-submit:active { transform: translateY(1px); }
+.acct-submit:disabled { opacity: .6; cursor: default; }
+html[data-theme="dark"] .acct-submit { color: #0d0f13; }
+.acct-hint {
+  margin: 12px 0 0;
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--muted, #6b7484);
+}
+
+/* ---------- 已登录面板 ---------- */
+.acct-panel[hidden] { display: none; }
+.acct-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  margin-bottom: 14px;
+  border: 1px solid var(--line, #e3e7ee);
+  border-radius: 12px;
+  background: var(--surface-2, #f1f3f7);
+}
+.acct-avatar-lg { width: 38px; height: 38px; font-size: 16px; }
+.acct-user-txt { min-width: 0; display: flex; flex-direction: column; line-height: 1.4; }
+.acct-user-txt strong {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--ink, var(--text, #14171c));
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acct-user-txt small { font-size: 12px; color: var(--muted, #6b7484); }
+.acct-actions { display: flex; gap: 10px; }
+.acct-btn2 {
+  flex: 1;
+  height: 38px;
+  border: 1px solid var(--line-strong, #cfd6e2);
+  border-radius: 10px;
+  background: var(--surface, #fff);
+  color: var(--ink, var(--text, #14171c));
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.acct-btn2:hover { background: var(--surface-2, #f1f3f7); }
+.acct-btn2-primary {
+  border-color: var(--accent, #1d4ed8);
+  background: var(--accent, #1d4ed8);
+  color: #fff;
+}
+.acct-btn2-primary:hover { background: var(--accent-2, #3b6cf0); }
+html[data-theme="dark"] .acct-btn2-primary { color: #0d0f13; }
+
+/* ---------- 轻提示 ---------- */
+.acct-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 28px;
+  z-index: 320;
+  transform: translateX(-50%);
+  max-width: calc(100vw - 32px);
+  padding: 9px 16px;
+  border-radius: 999px;
+  background: rgba(20, 23, 28, .92);
+  color: #fff;
+  font-family: var(--sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  font-size: 13px;
+  line-height: 1.4;
+  box-shadow: 0 10px 28px -10px rgba(0, 0, 0, .5);
+  animation: acct-fade .16s ease;
+}
+.acct-toast[hidden] { display: none; }
+html[data-theme="dark"] .acct-toast { background: rgba(231, 234, 239, .95); color: #14171c; }
+
+/* ---------- 小屏适配 ---------- */
+@media (max-width: 640px) {
+  .acct-btn { padding: 0 8px; gap: 0; }
+  .acct-btn .acct-txt,
+  .acct-btn .acct-dot { display: none; }
+  .acct-dialog { padding: 16px 16px 18px; }
+}
