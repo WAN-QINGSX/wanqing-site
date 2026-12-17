@@ -1,0 +1,13 @@
+{
+  "name": "wanqing-site",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Wanqing 个人站点（静态学习中心）及 AI 小助手服务端",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
