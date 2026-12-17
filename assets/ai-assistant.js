@@ -76,7 +76,7 @@
 
   function currentChapter(mod) {
     if (!mod) return null;
-    var m = /^#\/ch\/(\d+)(?:\/([a-z]+))?/.exec(location.hash || '');
+    var m = /^#\/ch\/(\d+)(?:\/([a-z]+))?(?:\/([^/?#]+))?/.exec(location.hash || '');
     if (!m) return null;
     var num = Number(m[1]);
     var tab = m[2] || 'overview';
@@ -85,7 +85,7 @@
     for (var i = 0; i < chapters.length; i++) {
       if (Number(chapters[i].num) === num) { title = chapters[i].title || ''; break; }
     }
-    return { num: num, title: title, tab: tab };
+    return { num: num, title: title, tab: tab, focus: m[3] ? String(m[3]) : '' };
   }
 
   /* ---------------- 站内检索（给模型提供上下文） ---------------- */
@@ -191,6 +191,147 @@
       parts.push(line);
     }
     return parts.join('\n\n');
+  }
+
+  /* ---------------- 当前页面内容采集（让模型看到用户正在浏览的内容） ---------------- */
+  function exerciseTypeLabel(type) {
+    return type === 'fill' ? '填空题' : (type === 'judge' ? '判断题' : '选择题');
+  }
+
+  function collectPageContent(mod, ch) {
+    if (mod && ch) {
+      var chapters = getChapters(mod);
+      var c = null;
+      for (var i = 0; i < chapters.length; i++) {
+        if (Number(chapters[i].num) === Number(ch.num)) { c = chapters[i]; break; }
+      }
+      if (c) {
+        var parts = ['用户当前正在浏览：第 ' + c.num + ' 章《' + (c.title || '') + '》· ' + (TAB_LABELS[ch.tab] || '知识结构') + '页'];
+        if (ch.tab === 'exercises') {
+          var list = c.exercises || [];
+          var focusId = ch.focus || '';
+          if (!focusId) {
+            try {
+              var fCard = document.querySelector('#exList .ex-card.focus');
+              if (fCard) focusId = String(fCard.getAttribute('data-exid') || '');
+            } catch (e) { /* 忽略 */ }
+          }
+          // 页面筛选后实际显示的题号
+          var shownIds = null;
+          try {
+            var cards = Array.prototype.slice.call(document.querySelectorAll('#exList .ex-card'));
+            if (cards.length) {
+              shownIds = [];
+              cards.forEach(function (card) {
+                if (card.style.display === 'none') return;
+                var id = String(card.getAttribute('data-exid') || '');
+                if (id) shownIds.push(id);
+              });
+            }
+          } catch (e) { shownIds = null; }
+          var ordered = [];
+          var seen = {};
+          function pushEx(x, focused) {
+            if (!x) return;
+            var id = String(x.id || '');
+            if (seen[id]) {
+              if (focused) {
+                for (var k = 0; k < ordered.length; k++) {
+                  if (String(ordered[k].ex.id) === id) ordered[k].focused = true;
+                }
+              }
+              return;
+            }
+            seen[id] = 1;
+            ordered.push({ ex: x, focused: !!focused });
+          }
+          if (focusId) {
+            for (var fi = 0; fi < list.length; fi++) {
+              if (String(list[fi].id) === focusId) { pushEx(list[fi], true); break; }
+            }
+          }
+          var useIds = shownIds && shownIds.length ? shownIds : list.map(function (x) { return String(x.id || ''); });
+          useIds.forEach(function (id) {
+            for (var j = 0; j < list.length; j++) {
+              if (String(list[j].id) === id) { pushEx(list[j], String(list[j].id) === focusId); break; }
+            }
+          });
+          if (!ordered.length) {
+            list.forEach(function (x) { pushEx(x, String(x.id) === focusId); });
+          }
+          var lines = [];
+          var total = 0;
+          ordered.forEach(function (item) {
+            var x = item.ex;
+            var type = x.type === 'fill' ? 'fill' : (x.type === 'judge' ? 'judge' : 'choice');
+            var line = '[' + (item.focused ? '当前聚焦题目 ' : '') + '第 ' + x.id + ' 题 · ' + exerciseTypeLabel(type) + ']' + (x.tag ? '（' + x.tag + '）' : '');
+            var stem = plain(x.stem || '');
+            if (stem) line += '\n题干：' + clip(stem, 220);
+            var opts = type === 'judge' ? ['正确', '错误'] : (x.options || []);
+            if (type !== 'fill' && opts.length) {
+              line += '\n选项：' + opts.map(function (o, idx) {
+                return type === 'judge' ? o : (String.fromCharCode(65 + idx) + '. ' + plain(o));
+              }).join('　');
+            }
+            var ans;
+            if (type === 'judge') ans = x.answer === true ? '正确' : '错误';
+            else if (type === 'fill') ans = (Array.isArray(x.answer) ? x.answer : [x.answer]).map(function (a) { return String(a); }).join(' 或 ');
+            else ans = String.fromCharCode(65 + Number(x.answer)) + '. ' + plain((x.options || [])[Number(x.answer)] || '');
+            line += '\n参考答案：' + clip(ans, 60);
+            var sol = plain(x.solution || '');
+            if (sol) line += '\n解析：' + clip(sol, item.focused ? 360 : 180);
+            if (total + line.length > 4800) return;
+            total += line.length;
+            lines.push(line);
+          });
+          if (lines.length) {
+            parts.push('当前页面习题列表（共 ' + lines.length + ' 题，按页面顺序）：\n' + lines.join('\n\n'));
+          }
+        } else if (ch.tab === 'keypoints') {
+          var kpLines = [];
+          var kpTotal = 0;
+          (c.keypoints || []).forEach(function (k) {
+            var line = '[' + (k.level === '难点' ? '难点' : '重点') + '] ' + (k.title || '');
+            var body = plain(k.body || '');
+            if (body) line += '\n' + clip(body, 220);
+            if (k.pitfall) line += '\n易错：' + clip(plain(k.pitfall), 100);
+            if (kpTotal + line.length > 4200) return;
+            kpTotal += line.length;
+            kpLines.push(line);
+          });
+          if (kpLines.length) parts.push('当前页面重难点：\n' + kpLines.join('\n\n'));
+        } else if (ch.tab === 'formulas') {
+          var fLines = [];
+          var fTotal = 0;
+          (c.formulas || []).forEach(function (f) {
+            var line = (f.name || '') + '：' + String(f.tex || f.code || '');
+            if (f.note) line += '　' + clip(plain(f.note), 120);
+            if (fTotal + line.length > 4200) return;
+            fTotal += line.length;
+            fLines.push(line);
+          });
+          if (fLines.length) {
+            parts.push('当前页面' + (mod.key === 'c-lang' ? '语法' : '公式') + '：\n' + fLines.join('\n'));
+          }
+        } else if (ch.tab === 'overview') {
+          var sLines = [];
+          (c.sections || []).forEach(function (s) {
+            sLines.push((s.no || '') + ' ' + (s.title || '') + (s.brief ? '：' + clip(plain(s.brief), 120) : ''));
+          });
+          if (sLines.length) parts.push('当前页面章节导航：\n' + sLines.join('\n'));
+        }
+        if (parts.length > 1) return parts.join('\n\n').slice(0, 5200);
+      }
+    }
+    // 非课程页或未进入具体章节：取页面主体可见文字
+    try {
+      var root = document.querySelector('#main') || document.querySelector('main');
+      if (root) {
+        var txt = String(root.innerText || '').replace(/\n{2,}/g, '\n').trim();
+        if (txt) return '用户当前页面可见内容：\n' + clip(txt, 1800);
+      }
+    } catch (e) { /* 忽略 */ }
+    return '';
   }
 
   /* ---------------- Markdown 渲染（安全转义） ---------------- */
@@ -584,10 +725,15 @@
 
     var mod = detectModule();
     var ch = currentChapter(mod);
+    var pageContent = collectPageContent(mod, ch);
+    var retrieved = pickContext(text, mod, ch);
+    var contextParts = [];
+    if (pageContent) contextParts.push(pageContent);
+    if (retrieved) contextParts.push('【站内检索片段】\n' + retrieved);
     var payload = {
       messages: history.slice(0, -1).slice(-10).concat([{ role: 'user', content: text }]),
       page: buildPageInfo(mod, ch),
-      context: pickContext(text, mod, ch)
+      context: contextParts.join('\n\n').slice(0, 8000)
     };
 
     fetch(API_URL, {
